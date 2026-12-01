@@ -1,8 +1,6 @@
 # AdventureWorks | ETL, Data Warehouse e Airflow
 
-Projeto acadêmico de Engenharia de Dados e Business Intelligence que utiliza a base **AdventureWorks2016** para construir um fluxo de ETL, armazenar os dados em um **Data Warehouse PostgreSQL** e disponibilizar consultas analíticas (KPIs) para exploração no SQL e no Power BI.
-
-> **Importante:** este README considera a estrutura e os arquivos presentes neste repositório. O backup `AdventureWorks2016.bak` não é distribuído junto com o projeto e precisa ser obtido separadamente.
+Projeto acadêmico de Engenharia de Dados e Business Intelligence que utiliza a base **AdventureWorks2016** para construir um fluxo de ETL, armazenar os dados em um **Data Warehouse PostgreSQL** e disponibilizar consultas analíticas (KPIs) para exploração em SQL.
 
 ---
 
@@ -21,10 +19,9 @@ Projeto acadêmico de Engenharia de Dados e Business Intelligence que utiliza a 
 - [11. Verificação dos dados carregados](#11-verificação-dos-dados-carregados)
 - [12. Executar e consultar os 10 KPIs](#12-executar-e-consultar-os-10-kpis)
 - [13. Consultar logs e marcas d'água](#13-consultar-logs-e-marcas-dágua)
-- [14. Integração com Power BI](#14-integração-com-power-bi)
-- [15. Comandos úteis do Docker](#15-comandos-úteis-do-docker)
-- [16. Solução de problemas](#16-solução-de-problemas)
-- [17. Segurança e cuidados](#17-segurança-e-cuidados)
+- [14. Comandos úteis do Docker](#14-comandos-úteis-do-docker)
+- [15. Solução de problemas](#15-solução-de-problemas)
+- [16. Segurança e cuidados](#16-segurança-e-cuidados)
 
 ---
 
@@ -55,7 +52,6 @@ A primeira execução deve ser feita pela DAG de **carga inicial**. Depois dela,
 | Pandas | Preparação e manipulação dos dados |
 | SQLAlchemy | Conexão e operações nos bancos |
 | SQL | Modelagem dimensional e consultas dos KPIs |
-| Power BI Desktop | Consumo e visualização dos dados |
 
 ## 3. Arquitetura
 
@@ -83,13 +79,13 @@ A primeira execução deve ser feita pela DAG de **carga inicial**. Depois dela,
         +---------+
                |
                v
-       Consultas SQL / Power BI
+       Consultas SQL
 ```
 
 O PostgreSQL possui três schemas principais:
 
 - **`stg`**: área temporária de preparação dos dados extraídos.
-- **`dw`**: tabelas dimensionais, tabela fato e view de consumo.
+- **`dw`**: tabelas dimensionais e tabela fato.
 - **`ctrl`**: controle da execução ETL, incluindo marcas d'água e logs.
 
 ## 4. Modelo dimensional
@@ -152,24 +148,16 @@ aw_dw_project/
 │   ├── airflow/
 │   ├── postgres/
 │   └── sqlserver/
-├── docs/
-│   ├── CONFIGURAR_CONEXOES_AIRFLOW.md
-│   ├── AVALIACAO_REQUISITOS_E_AIRFLOW_3.md
-│   └── dicionario_dados.md
 ├── etl/
 │   ├── etl_incremental.py
 │   ├── load_dim_date.py
 │   └── requirements.txt
-├── bi_powerbi/
-│   ├── CONEXAO_POWER_BI.md
-│   ├── medidas_dax.md
-│   └── blueprint_dashboard.md
 ├── sql/
 │   ├── 01_ddl_dw_postgres.sql
-│   ├── 02_kpis_queries.sql
-│   └── 03_view_powerbi.sql
+│   └── 02_kpis_queries.sql
+├── resultados_kpis.txt            # Saída das consultas dos KPIs
 ├── sqlserver/
-│   └── Backup/                    # Colocar AdventureWorks2016.bak aqui
+│   └── Backup/                    # AdventureWorks2016.bak
 ├── .env.docker.example
 ├── docker-compose.yml
 └── README.md
@@ -182,7 +170,7 @@ aw_dw_project/
 - Docker Compose v2 (`docker compose`).
 - PowerShell.
 - Pelo menos 8 GB de RAM disponíveis para os containers (recomendado).
-- Backup `AdventureWorks2016.bak`, obtido separadamente.
+- Backup `AdventureWorks2016.bak` (já incluído em `sqlserver/Backup/`).
 
 Verifique a instalação:
 
@@ -199,19 +187,13 @@ Clone o repositório ou extraia os arquivos do projeto. Abra o PowerShell na pas
 
 ### 7.2 Colocar o backup do SQL Server
 
-Crie, se necessário, a pasta:
-
-```powershell
-New-Item -ItemType Directory -Force .\sqlserver\Backup
-```
-
-Copie o arquivo `AdventureWorks2016.bak` para:
+O backup acompanha o repositório no caminho:
 
 ```text
 sqlserver/Backup/AdventureWorks2016.bak
 ```
 
-O backup não está incluído no repositório. O serviço `sqlserver-restore` utiliza esse arquivo para restaurar a base de origem.
+Confirme que o arquivo está presente após o clone. O serviço `sqlserver-restore` utiliza esse arquivo para restaurar a base de origem.
 
 ### 7.3 Criar o arquivo .env
 
@@ -327,8 +309,6 @@ Se o campo Extra estiver disponível, utilize:
 Salve as conexões antes de executar as DAGs.
 
 > Dentro da rede Docker, os hosts são `sqlserver` e `postgres`. Não use `localhost` nos campos Host das Connections do Airflow.
-
-Documentação complementar: `docs/CONFIGURAR_CONEXOES_AIRFLOW.md`.
 
 ## 10. Execução das DAGs
 
@@ -710,29 +690,7 @@ docker compose logs --tail=200 airflow-api-server
 
 O detalhe de cada task também pode ser consultado na interface do Airflow em **DAG → execução → task → Log**.
 
-## 14. Integração com Power BI
-
-O projeto inclui documentação de integração e view para consumo analítico.
-
-No Power BI Desktop:
-
-1. Selecione **Obter dados**.
-2. Escolha **Banco de dados PostgreSQL**.
-3. Servidor: `localhost:5432`.
-4. Banco de dados: `adventureworks_dw`.
-5. Utilize um usuário com permissão de leitura no schema `dw`.
-6. Selecione a view `dw.vw_powerbi_vendas` (quando criada pela inicialização do banco).
-7. Carregue os dados e desenvolva os visuais.
-
-Materiais de apoio:
-
-- `bi_powerbi/CONEXAO_POWER_BI.md`
-- `bi_powerbi/medidas_dax.md`
-- `bi_powerbi/blueprint_dashboard.md`
-
-A view de Power BI é criada pelo script `sql/03_view_powerbi.sql` na inicialização do volume PostgreSQL. Em volumes que já existiam antes da inclusão/alteração desse script, a inicialização automática não é repetida; nesse caso, aplique o script manualmente com um usuário autorizado.
-
-## 15. Comandos úteis do Docker
+## 14. Comandos úteis do Docker
 
 | Ação | Comando |
 |---|---|
@@ -771,9 +729,9 @@ Esse comando remove os containers e a rede, mas mantém os volumes de dados.
 
 Para iniciar novamente depois de encerrar os containers, abra o PowerShell na pasta do projeto, informe novamente as três variáveis de senha e execute `docker compose up -d`.
 
-## 16. Solução de problemas
+## 15. Solução de problemas
 
-### 16.1 DAG não aparece no Airflow
+### 15.1 DAG não aparece no Airflow
 
 Confira a listagem:
 
@@ -789,7 +747,7 @@ docker compose logs --tail=200 airflow-dag-processor
 
 Verifique se os arquivos `.py` estão na pasta `dags/` e se não há erro de importação.
 
-### 16.2 Falha de conexão com SQL Server
+### 15.2 Falha de conexão com SQL Server
 
 - Confirme que o container `sqlserver` está ativo.
 - Confira se a base `AdventureWorks2016` foi restaurada.
@@ -801,7 +759,7 @@ docker compose logs --tail=150 sqlserver
 docker compose logs --tail=150 sqlserver-restore
 ```
 
-### 16.3 Falha de conexão com PostgreSQL
+### 15.3 Falha de conexão com PostgreSQL
 
 - Confirme que o container `postgres` está saudável.
 - Confira o banco `adventureworks_dw`.
@@ -812,15 +770,15 @@ docker compose logs --tail=150 sqlserver-restore
 docker compose logs --tail=150 postgres
 ```
 
-### 16.4 `permission denied` no PostgreSQL
+### 15.4 `permission denied` no PostgreSQL
 
 Confirme que a DAG utiliza a Connection `adventureworks_postgres` com o usuário `dw_user` e que os grants do banco foram aplicados. Não execute o ETL com usuário sem as permissões necessárias nas tabelas de staging e DW.
 
-### 16.5 Alterei uma senha, mas o container continua rejeitando
+### 15.5 Alterei uma senha, mas o container continua rejeitando
 
 As variáveis de ambiente usadas na inicialização não alteram automaticamente senhas já persistidas em volumes existentes. Informe a senha atualmente cadastrada no banco ou realize uma alteração controlada diretamente no banco, preservando os dados.
 
-### 16.6 Arquivo `.bak` não encontrado
+### 15.6 Arquivo `.bak` não encontrado
 
 Confirme o caminho e o nome:
 
@@ -830,7 +788,7 @@ sqlserver/Backup/AdventureWorks2016.bak
 
 O arquivo deve estar na pasta compartilhada com o container SQL Server antes da restauração.
 
-### 16.7 Consulta KPI não encontra tabela ou schema
+### 15.7 Consulta KPI não encontra tabela ou schema
 
 Confirme que a carga inicial foi concluída e que o Data Warehouse foi criado:
 
@@ -846,7 +804,7 @@ Depois confira as tabelas:
 \dt dw.*
 ```
 
-## 17. Segurança e cuidados
+## 16. Segurança e cuidados
 
 - Não envie arquivos `.env` com credenciais reais ao GitHub.
 - Não escreva senhas nos scripts Python ou nos arquivos SQL.
@@ -861,13 +819,11 @@ Depois confira as tabelas:
 
 ## Documentação complementar
 
-- `docs/CONFIGURAR_CONEXOES_AIRFLOW.md` — configuração detalhada das conexões.
-- `docs/dicionario_dados.md` — descrição das entidades e atributos.
-- `docs/AVALIACAO_REQUISITOS_E_AIRFLOW_3.md` — avaliação e detalhes técnicos do Airflow.
 - `sql/01_ddl_dw_postgres.sql` — criação do modelo dimensional e estruturas de controle.
 - `sql/02_kpis_queries.sql` — consultas dos dez KPIs.
-- `sql/03_view_powerbi.sql` — view para integração com Power BI.
-- `bi_powerbi/` — documentação de conexão, medidas DAX e proposta de dashboard.
+- `resultados_kpis.txt` — resultados das consultas dos KPIs na execução documentada.
+- `diagrams/` — diagrama do modelo estrela.
+- `dags/README.md` — resumo das DAGs.
 
 ## Autor(a)
 
