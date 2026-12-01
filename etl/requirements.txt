@@ -1,0 +1,6 @@
+
+pandas==2.1.4
+SQLAlchemy==1.4.54
+psycopg2-binary==2.9.10
+pyodbc==5.2.0
+graphviz>=0.20,<1

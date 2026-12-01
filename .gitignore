@@ -1,0 +1,8 @@
+.env
+.env.*
+!.env.docker.example
+__pycache__/
+*.pyc
+.venv/
+data/extracts/*
+!data/extracts/.gitkeep
